@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="metrika-id" content="">
+  <title>Тесто и томат — пицца с доставкой</title>
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./app.js"></script>
+</head>
+<body>
+  <header class="top"><div class="wrap bar">
+    <a class="brand" href="./">Тесто и томат<span>.</span></a>
+    <button type="button" id="open-cart" class="outline">Корзина · <span id="cart-count">0</span></button>
+  </div></header>
+  <main class="wrap">
+    <section id="menu">
+      <div class="hero">
+        <p>Учебная пиццерия</p>
+        <h1>Пицца на вечер</h1>
+        <div>Выберите пиццу и узнайте стоимость и время доставки перед подтверждением заказа.</div>
+      </div>
+      <h2>Меню</h2>
+      <div id="catalog" class="grid"></div>
+    </section>
+    <section id="checkout" class="checkout" hidden>
+      <button type="button" class="link" id="back-cart">← К корзине</button>
+      <p class="steps">Корзина → <strong>Оформление</strong> → Готово</p>
+      <h1 tabindex="-1" id="checkout-title">Оформление доставки</h1>
+      <form id="address-form">
+        <label for="address">Тестовый адрес доставки</label>
+        <p id="address-hint">Доставка доступна на Невский проспект, 35В. Используйте этот адрес для учебного заказа.</p>
+        <input id="address" placeholder="Улица, дом" autocomplete="off" aria-describedby="address-hint address-error">
+        <p id="address-error" class="error" role="alert" hidden></p>
+        <button type="submit">Рассчитать доставку</button>
+      </form>
+      <section id="quote" class="quote" hidden aria-labelledby="quote-title">
+        <h2 id="quote-title" tabindex="-1">Ваш заказ</h2>
+        <dl><div><dt>Пицца</dt><dd id="subtotal"></dd></div>
+          <div><dt>Доставка</dt><dd id="shipping"></dd></div>
+          <div class="total"><dt>Итого</dt><dd id="total"></dd></div>
+          <div><dt>Ожидаемое время доставки</dt><dd>30–45 минут</dd></div></dl>
+        <button type="button" id="confirm">Подтвердить учебный заказ</button>
+      </section>
+    </section>
+    <section id="success" class="checkout quote" hidden>
+      <h1 id="success-title" tabindex="-1">Заказ подтверждён</h1>
+      <p id="receipt"></p>
+      <p>Ожидаемое время доставки — 30–45 минут.</p>
+      <p>Это учебный заказ. Пицца и оплата не отправляются.</p>
+      <button type="button" id="return-menu">Вернуться в меню</button>
+    </section>
+  </main>
+  <dialog id="pizza-dialog" aria-labelledby="pizza-title">
+    <form id="pizza-form">
+      <button type="button" class="close" aria-label="Закрыть карточку">×</button>
+      <h2 id="pizza-title"></h2>
+      <p id="pizza-description"></p>
+      <fieldset><legend>Размер пиццы</legend>
+        <label><input type="radio" name="size" value="25"> 25 см</label>
+        <label><input type="radio" name="size" value="30" checked> 30 см</label>
+        <label><input type="radio" name="size" value="35"> 35 см</label>
+      </fieldset>
+      <button type="submit" id="add-pizza"></button>
+    </form>
+  </dialog>
+  <dialog id="cart-dialog" class="drawer" aria-labelledby="cart-title">
+    <button type="button" class="close" aria-label="Закрыть корзину">×</button>
+    <h2 id="cart-title">Корзина</h2>
+    <div id="cart-items"></div>
+    <p id="cart-total" aria-live="polite"></p>
+    <button type="button" id="start-checkout">Оформить доставку</button>
+  </dialog>
+</body>
+</html>

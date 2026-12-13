@@ -37,9 +37,15 @@ function track(event, details = {}) {
 const pizzaDialog = byId("pizza-dialog");
 const pizzaForm = byId("pizza-form");
 const cartDialog = byId("cart-dialog");
-const address = byId("address");
+const addressForm = byId("address-form");
+const street = byId("street");
+const house = byId("house");
 const error = byId("address-error");
 const quote = byId("quote");
+let map;
+let marker;
+let mapPoint;
+let mapLoading = false;
 let currentPizza;
 let orderNumber = 0;
 
@@ -142,41 +148,117 @@ byId("start-checkout").addEventListener("click", () => {
   track("checkout_start");
 });
 
-address.addEventListener("input", () => {
+function clearQuote() {
   quote.hidden = true;
   error.hidden = true;
-  address.removeAttribute("aria-invalid");
-});
+  street.removeAttribute("aria-invalid");
+  house.removeAttribute("aria-invalid");
+}
 
-byId("address-form").addEventListener("submit", (event) => {
-  event.preventDefault();
-  quote.hidden = true;
-  track("address_submit");
-  const supplied = address.value.trim();
-  const normalized = supplied.toLowerCase().replace(/[^а-яa-z0-9]/g, "").replace(/b$/, "в");
-  const valid = /^(санктпетербург|спб)?(невский(проспект|пр)?|проспектневский)(дом|д)?35в$/.test(normalized);
-  if (!valid || !cart.size) {
-    const type = !cart.size ? "empty_cart" : supplied ? "outside_zone" : "empty_address";
-    const messages = {
-      empty_cart: "Добавьте пиццу в корзину.",
-      outside_zone: "Этот адрес вне учебной зоны доставки. Попробуйте «Невский проспект, 35В».",
-      empty_address: "Введите тестовый адрес доставки.",
-    };
-    error.textContent = messages[type];
-    error.hidden = false;
-    if (cart.size) address.setAttribute("aria-invalid", "true");
-    track("address_error", { type });
-    address.focus();
+function choosePoint(point) {
+  mapPoint = point.wrap();
+  if (marker) marker.setLatLng(point);
+  else marker = window.L.circleMarker(point, { radius: 9, color: "#fff4df", fillColor: "#c03924", fillOpacity: 1 }).addTo(map);
+  byId("map-selection").textContent = "Точка выбрана · " + pointLabel();
+  clearQuote();
+}
+
+function pointLabel() {
+  return [mapPoint.lat.toFixed(5), mapPoint.lng.toFixed(5)].join(", ");
+}
+
+function showMap() {
+  if (map) {
+    map.invalidateSize();
     return;
   }
-  error.hidden = true;
-  address.removeAttribute("aria-invalid");
+  if (mapLoading) return;
+  mapLoading = true;
+  byId("map-hint").textContent = "Загружаем карту…";
+  const base = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet";
+  const stylesheet = document.createElement("link");
+  stylesheet.rel = "stylesheet";
+  stylesheet.href = base + ".css";
+  document.head.append(stylesheet);
+  const script = document.createElement("script");
+  script.src = base + ".js";
+  script.onload = () => {
+    mapLoading = false;
+    map = window.L.map("map", { scrollWheelZoom: false }).setView([59.934, 30.335], 13);
+    const tiles = window.L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+      maxZoom: 19,
+      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+    }).addTo(map);
+    const instructions = "Нажмите на карту или переместите её и выберите точку в центре.";
+    byId("map-hint").textContent = instructions;
+    tiles.on("tileerror", () => {
+      byId("map-hint").textContent = "Часть карты не загрузилась. Можно ввести адрес вручную.";
+    });
+    tiles.on("load", () => {
+      if (byId("map").querySelector(".leaflet-tile-loaded")) byId("map-hint").textContent = instructions;
+    });
+    map.on("click", (event) => choosePoint(event.latlng));
+    byId("map-center").disabled = false;
+  };
+  script.onerror = () => {
+    mapLoading = false;
+    script.remove();
+    stylesheet.remove();
+    byId("map-hint").textContent = "Карта недоступна. Введите адрес вручную или попробуйте открыть карту снова.";
+  };
+  document.head.append(script);
+}
+
+function updateAddressMethod() {
+  const useMap = addressForm.elements.method.value === "map";
+  byId("manual-address").hidden = useMap;
+  byId("map-address").hidden = !useMap;
+  clearQuote();
+  if (useMap) showMap();
+}
+
+byId("map-center").addEventListener("click", () => choosePoint(map.getCenter()));
+addressForm.addEventListener("input", clearQuote);
+addressForm.addEventListener("change", (event) => {
+  if (event.target.name === "method") updateAddressMethod();
+});
+
+addressForm.addEventListener("submit", (event) => {
+  event.preventDefault();
+  clearQuote();
+  const method = addressForm.elements.method.value;
+  const useMap = method === "map";
+  track("address_submit", { method });
+  const missingField = useMap ? null : [street, house].find((field) => !field.value.trim());
+  if (!cart.size || missingField || (useMap && !mapPoint)) {
+    const type = !cart.size ? "empty_cart" : missingField ? "incomplete_address" : "missing_point";
+    error.textContent = {
+      empty_cart: "Добавьте пиццу в корзину.",
+      incomplete_address: "Укажите улицу и номер дома.",
+      missing_point: "Выберите точку на карте или введите адрес вручную.",
+    }[type];
+    error.hidden = false;
+    if (missingField) {
+      missingField.setAttribute("aria-invalid", "true");
+      missingField.focus();
+    }
+    track("address_error", { type, method });
+    return;
+  }
+  const details = [
+    ["entrance", "подъезд"], ["floor", "этаж"], ["unit", "квартира"],
+  ].flatMap(([name, label]) => {
+    const value = addressForm.elements.namedItem(name).value.trim();
+    return value ? [label + " " + value] : [];
+  });
+  const destination = useMap ? "Точка на карте · " + pointLabel() : street.value.trim() + ", " + house.value.trim();
+  byId("delivery-destination").textContent = [destination, ...details].join(" · ");
   byId("subtotal").textContent = rubles(subtotal());
   byId("shipping").textContent = rubles(deliveryFee);
   byId("total").textContent = rubles(subtotal() + deliveryFee);
   quote.hidden = false;
   byId("quote-title").focus();
-  track("delivery_quote_view");
+  track("delivery_quote_view", { method });
 });
 
 byId("confirm").addEventListener("click", () => {
@@ -186,8 +268,12 @@ byId("confirm").addEventListener("click", () => {
   byId("receipt").textContent = `Заказ № У-${String(orderNumber).padStart(3, "0")} · ${total}`;
   cart.clear();
   renderCart();
-  address.value = "";
-  quote.hidden = true;
+  addressForm.reset();
+  mapPoint = null;
+  if (marker) marker.remove();
+  marker = null;
+  byId("map-selection").textContent = "Точка ещё не выбрана";
+  updateAddressMethod();
   showScreen("success");
   track("order_success");
 });

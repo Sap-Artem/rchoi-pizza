@@ -3,6 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="metrika-id" content="">
   <title>Тесто и томат — пицца с доставкой</title>
   <link rel="stylesheet" href="./style.css">
@@ -16,26 +17,54 @@
   <main class="wrap">
     <section id="menu">
       <div class="hero">
-        <p>Учебная пиццерия</p>
-        <h1>Пицца на вечер</h1>
-        <div>Выберите пиццу и узнайте стоимость и время доставки перед подтверждением заказа.</div>
+        <div class="hero-copy">
+          <p>Учебная пиццерия</p>
+          <h1>Пицца<br>на вечер<span>.</span></h1>
+          <a class="menu-link" href="#menu-title">Посмотреть меню ↓</a>
+        </div>
+        <div class="pizza-art pepperoni hero-art" aria-hidden="true"></div>
       </div>
-      <h2>Меню</h2>
+      <h2 id="menu-title">Меню</h2>
       <div id="catalog" class="grid"></div>
     </section>
     <section id="checkout" class="checkout" hidden>
       <button type="button" class="link" id="back-cart">← К корзине</button>
       <p class="steps">Корзина → <strong>Оформление</strong> → Готово</p>
       <h1 tabindex="-1" id="checkout-title">Оформление доставки</h1>
-      <form id="address-form">
-        <label for="address">Тестовый адрес доставки</label>
-        <p id="address-hint">Доставка доступна на Невский проспект, 35В. Используйте этот адрес для учебного заказа.</p>
-        <input id="address" placeholder="Улица, дом" autocomplete="off" aria-describedby="address-hint address-error">
+      <form id="address-form" novalidate autocomplete="off">
+        <fieldset class="address-method">
+          <legend>Адрес доставки</legend>
+          <label><input type="radio" name="method" value="manual" checked><span>Ввести адрес</span></label>
+          <label><input type="radio" name="method" value="map"><span>Выбрать на карте</span></label>
+        </fieldset>
+        <p class="muted">Для учебного заказа подойдёт любой адрес или точка на карте.</p>
+        <div class="address-grid" id="manual-address">
+          <label class="wide-field">Город и улица<input id="street" placeholder="Например, Санкт-Петербург, Невский проспект" maxlength="120"></label>
+          <label>Дом<input id="house" placeholder="35В" maxlength="30"></label>
+        </div>
+        <div id="map-address" hidden>
+          <p id="map-hint" class="muted">Нажмите на карту или переместите её и выберите точку в центре.</p>
+          <div id="map" aria-label="Карта выбора точки доставки"></div>
+          <div class="map-actions">
+            <button id="map-center" type="button" class="outline" disabled>Выбрать центр карты</button>
+            <span id="map-selection" role="status">Точка ещё не выбрана</span>
+          </div>
+        </div>
+        <details class="address-details">
+          <summary>Подъезд, этаж, квартира и комментарий</summary>
+          <div class="address-grid details-grid">
+            <label>Подъезд<input name="entrance" maxlength="20"></label>
+            <label>Этаж<input name="floor" maxlength="20"></label>
+            <label>Квартира<input name="unit" maxlength="20"></label>
+            <label class="comment">Комментарий<textarea name="comment" rows="2" maxlength="240"></textarea></label>
+          </div>
+        </details>
         <p id="address-error" class="error" role="alert" hidden></p>
         <button type="submit">Рассчитать доставку</button>
       </form>
       <section id="quote" class="quote" hidden aria-labelledby="quote-title">
         <h2 id="quote-title" tabindex="-1">Ваш заказ</h2>
+        <p id="delivery-destination" class="muted"></p>
         <dl><div><dt>Пицца</dt><dd id="subtotal"></dd></div>
           <div><dt>Доставка</dt><dd id="shipping"></dd></div>
           <div class="total"><dt>Итого</dt><dd id="total"></dd></div>

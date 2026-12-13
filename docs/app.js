@@ -23,7 +23,7 @@ if (counterId > 0 && !debug) {
   };
   window.ym.l = Date.now();
   const tag = document.createElement("script");
-  tag.src = "https://mc.yandex.ru/metrika/tag.js";
+  tag.src = "https://mc.yandex.ru/metrika/tag.js?id=" + counterId;
   tag.async = true;
   document.head.append(tag);
   window.ym(counterId, "init", { clickmap: false, trackLinks: false, webvisor: false });
